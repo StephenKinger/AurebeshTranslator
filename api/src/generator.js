@@ -1,48 +1,17 @@
-'use strict';
+import { loadNames } from './loadNames.js';
 
-var loadNames = require("./loadNames");
+export default async function generator(firstName, lastName, category, gender) {
+  const names = await loadNames(category, gender);
+  if (names.length === 0) return null;
 
-var getIndexes = function(a) {
-    let indexes = [];
-    var m = -Infinity, i = 0, n = a.length;
-    for (; i != n; ++i) {
-        if (a[i] > m) {
-            indexes = [];
-            m = a[i];
-            indexes.push(i);
-        }
-        else if (a[i] === m) {
-          indexes.push(i);
-        }
-    }
-    return indexes;
-}
-
-var generator = function(firstName, lastName, category, gender) {
-  // TODO : Decompose each name in letters
-  let letter = firstName.split('');
-  letter = letter.concat(lastName.split(''));
-  // Read all Names existing in the database
-  let names = loadNames.loadNames(category, gender);
-  let scores = [0,0,0];
-  // Score each name regarding inputs
-  names.forEach(function(element, index) {
-    let score = 0;
-    letter.forEach(function(el) {
-      var re = new RegExp(el, 'gi');
-      let result =  element.match(re);
-      if (result !== null) {
-          score += result.length;
-      }
-    })
-    scores[index] = score;
+  const letters = Array.from(`${firstName}${lastName}`.toLowerCase());
+  const scores = names.map(name => {
+    const characters = Array.from(name.toLowerCase());
+    return letters.reduce((score, letter) => (
+      score + characters.filter(character => character === letter).length
+    ), 0);
   });
-  let bestResults = getIndexes(scores);
-  let resultIndex = bestResults[0];
-  if (bestResults.length !== 1) {
-    resultIndex = bestResults[Math.floor(Math.random() * bestResults.length)];
-  }
-  console.log(names[resultIndex]);
+  const maximum = Math.max(...scores);
+  const bestNames = names.filter((_name, index) => scores[index] === maximum);
+  return bestNames[Math.floor(Math.random() * bestNames.length)];
 }
-
-generator("ttuut", "oooo");
